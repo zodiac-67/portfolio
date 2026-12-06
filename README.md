@@ -1,5 +1,7 @@
 # Aasish Shrestha — Portfolio
 
+**Live:** https://portfolio-rho-murex.vercel.app
+
 Personal site of an AI engineer: AI agents, LLM-powered products and workflow automation, built secure.
 It ends with **Aasish World**, a small 3D Edo-village island you can walk around, right in the contact section.
 
