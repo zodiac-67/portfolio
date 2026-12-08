@@ -12,7 +12,7 @@ const csp = [
   "font-src 'self'",
   "media-src 'self'",
   // the contact form sends to FormSubmit, and nowhere else; blob: is the game unpacking textures embedded in its own models
-  "connect-src 'self' blob: https://formsubmit.co",
+  "connect-src 'self' blob: https://formsubmit.co https://api.web3forms.com",
   "form-action 'self' https://formsubmit.co",
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -1,12 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { EMAIL, FORM_ACTION, FORM_ENDPOINT } from '@/lib/site';
+import { EMAIL, FORM_ACTION, FORM_BACKUP_KEY, FORM_ENDPOINT } from '@/lib/site';
 
 // The contact form: name, email, message.
-// Sends through FormSubmit (free, no account, no backend). FormSubmit can take a few seconds to
-// answer, so the confirmation shows instantly and the request finishes in the background (keepalive,
-// so it completes even if the visitor leaves). If it fails while they're still here, the confirmation
-// turns into a note offering their own email app with the message already written.
+// Sends through FormSubmit (free, no account, no backend); if that fails or takes over 7 s, through the
+// Web3Forms backup (when its key is set). The button says Sending until one of them confirms. If both
+// fail, the visitor gets their own email app with the message already written.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -69,16 +68,19 @@ export default function ContactForm() {
     // "sent" only once FormSubmit confirms; until then the button says Sending and the text stays in the form
     setFirst(v.name.split(' ')[0]);
     setStatus('sending');
-    try {
-      const res = await fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        keepalive: true,
-        signal: AbortSignal.timeout(10000),   // no answer in 10 s: show the fallback rather than wait forever
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: v.name, email: v.email, message: v.message, _subject: `Portfolio enquiry from ${v.name}`, _template: 'table' }),
-      });
+    const subject = `Portfolio enquiry from ${v.name}`;
+    const post = async (url: string, body: object, ms: number) => {
+      const res = await fetch(url, { method: 'POST', keepalive: true, signal: AbortSignal.timeout(ms), headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || String(json.success) !== 'true') throw new Error(json.message || 'send failed');
+    };
+    try {
+      try {
+        await post(FORM_ENDPOINT, { name: v.name, email: v.email, message: v.message, _subject: subject, _template: 'table' }, 7000);
+      } catch (e) {
+        if (!FORM_BACKUP_KEY) throw e;
+        await post('https://api.web3forms.com/submit', { access_key: FORM_BACKUP_KEY, name: v.name, email: v.email, message: v.message, subject, from_name: 'Portfolio' }, 8000);
+      }
       form.reset();
       setStatus('sent');
     } catch {
