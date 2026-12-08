@@ -461,7 +461,7 @@ html:has(.g-screen.is-full), html:has(.g-screen.is-full) body { overflow: hidden
   .service-card { min-height: 280px; }
   .process-panel, .work, .contact { grid-template-columns: 1fr; }
   .work-stage { min-height: 460px; }
-  .contact-panel { grid-template-columns: 1fr; }
+  .contact-panel { grid-template-columns: minmax(0, 1fr); }
   .case-meta, .case-grid, .case-cols, .case-gallery, .drafts { grid-template-columns: 1fr; }
   .flow { grid-template-columns: 1fr; }
   .flow-step { min-height: 0; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }

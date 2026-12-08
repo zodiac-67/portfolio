@@ -33,7 +33,7 @@ export async function startGame(host: HTMLElement, { low, audio, onLink, onExit 
   const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
   let dpr = Math.min(devicePixelRatio, low ? 1 : 1.75);
   renderer.setPixelRatio(dpr);
-  renderer.setSize(host.clientWidth, host.clientHeight);
+  renderer.setSize(host.clientWidth, host.clientHeight, false);   // CSS sizes the canvas (100%): a pixel width written on it would stretch the phone layout after full screen
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
   renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFShadowMap;   // PCFSoft was removed; three swaps it at first render, which recompiled shaders mid-game
   host.appendChild(renderer.domElement);
@@ -269,20 +269,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.27, 0.42, 0.66), smoothstep(0.08
   host.addEventListener('keydown', down); host.addEventListener('keyup', up); host.addEventListener('blur', blur);
 
   // 360 look: drag anywhere (right half on touch, the left half is the joystick)
-  let camYaw = faceYaw + Math.PI, camPitch = 0.25, lastLook = -10, dragging = false, px0 = 0, py0 = 0;
+  let camYaw = faceYaw + Math.PI, camPitch = 0.25, lastLook = -10, dragging = false, px0 = 0, py0 = 0, lookId = -1;   // lookId: the one finger that steers the camera, so the joystick thumb never does
   const camDist = 4.6;
   const pd = (e: PointerEvent) => {
     if ((e.target as HTMLElement).closest('button, a, .gw-bubble, .gw-sheet, .gw-sub')) return;
     if (ride === 'arrive') return endRide();
     if (e.pointerType === 'touch' && e.offsetX < host.clientWidth / 2) return;
-    dragging = true; px0 = e.clientX; py0 = e.clientY; host.setPointerCapture(e.pointerId);
+    if (dragging) return;
+    dragging = true; lookId = e.pointerId; px0 = e.clientX; py0 = e.clientY; host.setPointerCapture(e.pointerId);
   };
   const pm = (e: PointerEvent) => {
-    if (!dragging) return;
+    if (!dragging || e.pointerId !== lookId) return;
     camYaw -= (e.clientX - px0) * 0.006; camPitch = Math.min(pose?.top ?? 1.2, Math.max(-0.25, camPitch + (e.clientY - py0) * 0.004));
     px0 = e.clientX; py0 = e.clientY; lastLook = clock.elapsedTime;
   };
-  const pu = () => { dragging = false; };
+  const pu = (e: PointerEvent) => { if (e.pointerId === lookId) { dragging = false; lookId = -1; } };
   host.addEventListener('pointerdown', pd); host.addEventListener('pointermove', pm); host.addEventListener('pointerup', pu); host.addEventListener('pointercancel', pu);
 
   let joystick: { destroy: () => void } | null = null, joyZone: HTMLDivElement | null = null;
@@ -524,7 +525,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.27, 0.42, 0.66), smoothstep(0.08
     const p = { x: back[0], y: back[1] + 0.05, z: back[2] }; body.setTranslation(p, true); body.setNextKinematicTranslation(p); faceYaw = back[3]; camYaw = faceYaw + Math.PI;
   }
   if (first) startRide('arrive');
-  const ro = new ResizeObserver(() => { renderer.setSize(host.clientWidth, host.clientHeight); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); });
+  const ro = new ResizeObserver(() => { renderer.setSize(host.clientWidth, host.clientHeight, false); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); });
   ro.observe(host);
 
   return {
