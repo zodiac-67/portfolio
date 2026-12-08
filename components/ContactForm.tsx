@@ -129,7 +129,7 @@ export default function ContactForm() {
           <input type="hidden" name="_template" value="table" />
           <div className="cform-foot">
             <button className="btn" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Send message'}</button>
-            <p className="cform-note">Sent to my inbox through <a href="https://formsubmit.co" target="_blank" rel="noopener noreferrer">FormSubmit</a>. Used only to reply, never shared.</p>
+            <p className="cform-note">Sent directly to my inbox. Used only to reply, never shared.</p>
           </div>
         </form>
       )}

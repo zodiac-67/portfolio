@@ -12,7 +12,7 @@ export default function Work() {
         </Reveal>
         <Reveal className="work-actions" delay={140}>
           <Link className="btn" href="/work/nova-os">See Nova OS</Link>
-          <Link className="btn ghost" href="/work/hitmen">See Hitmen</Link>
+          <Link className="btn" href="/work/hitmen">See Hitmen</Link>
         </Reveal>
       </div>
 

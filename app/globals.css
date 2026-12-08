@@ -242,7 +242,6 @@ main:focus { outline: none; }
 .cform-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .cform-foot .btn { border: 0; cursor: pointer; font-family: var(--sans); }
 .cform-note { font-size: 14px; color: var(--ink-3); }
-.cform-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .cform-done { display: grid; gap: 12px; justify-items: start; padding: 8px 0; }
 .done-mark { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--green); color: #fff; font-size: 24px; font-weight: 700; }
 .done-mark.bad { background: var(--amber); }
