@@ -263,6 +263,10 @@ main:focus { outline: none; }
 .g-screen canvas { display: block; width: 100%; height: 100%; }
 .g-screen:fullscreen, .g-screen.is-full { aspect-ratio: auto; width: 100vw; height: 100vh; border-radius: 0; }
 .g-screen.is-full { position: fixed; inset: 0; z-index: 1000; height: 100dvh; margin: 0; }
+/* iPhone full screen is a fixed layer: the card's entrance animation and the panel's reveal clip would trap it inside the card, so drop both while it's open, and stop the page behind from scrolling or zooming */
+.contact-panel:has(.g-screen.is-full) { clip-path: none; overflow: visible; }
+.contact-panel:has(.g-screen.is-full) .game { animation: none; opacity: 1; }
+html:has(.g-screen.is-full), html:has(.g-screen.is-full) body { overflow: hidden; overscroll-behavior: none; }
 .g-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .g-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .g-play:hover { transform: none; }
