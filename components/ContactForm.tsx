@@ -11,7 +11,7 @@ import { EMAIL, FORM_ACTION, FORM_ENDPOINT } from '@/lib/site';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type Field = 'name' | 'email' | 'message';
-type Status = 'idle' | 'sent' | 'failed';
+type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
 function validate(v: Record<Field, string>) {
   const errs: Partial<Record<Field, string>> = {};
@@ -31,7 +31,7 @@ export default function ContactForm() {
   const done = useRef<HTMLHeadingElement>(null);
 
   // move focus to the confirmation so screen readers announce it
-  useEffect(() => { if (status === 'sent') done.current?.focus(); }, [status]);
+  useEffect(() => { if (status === 'sent' || status === 'failed') done.current?.focus(); }, [status]);
   // until the script runs, the browser's own checks guard the plain form post
   useEffect(() => setHydrated(true), []);
 
@@ -66,19 +66,21 @@ export default function ContactForm() {
     if (get('_honey')) { setStatus('sent'); return; } // a bot filled the hidden field
 
     setFallback(`mailto:${EMAIL}?subject=${encodeURIComponent(`Project enquiry from ${v.name}`)}&body=${encodeURIComponent(`${v.message}\n\n${v.name}`)}`);
-    // confirm straight away; the request carries on in the background
-    form.reset();
+    // "sent" only once FormSubmit confirms; until then the button says Sending and the text stays in the form
     setFirst(v.name.split(' ')[0]);
-    setStatus('sent');
+    setStatus('sending');
     try {
       const res = await fetch(FORM_ENDPOINT, {
         method: 'POST',
         keepalive: true,
+        signal: AbortSignal.timeout(10000),   // no answer in 10 s: show the fallback rather than wait forever
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ name: v.name, email: v.email, message: v.message, _subject: `Portfolio enquiry from ${v.name}`, _template: 'table' }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || String(json.success) !== 'true') throw new Error(json.message || 'send failed');
+      form.reset();
+      setStatus('sent');
     } catch {
       setStatus('failed');
     }
@@ -89,7 +91,7 @@ export default function ContactForm() {
 
   return (
     <div className="cform-card">
-      {status !== 'idle' ? (
+      {status === 'sent' || status === 'failed' ? (
         <div className="cform-done">
           <span className={`done-mark${status === 'failed' ? ' bad' : ''}`} aria-hidden="true">{status === 'sent' ? '✓' : '!'}</span>
           <h3 ref={done} tabIndex={-1}>{status === 'sent' ? `Message sent${first ? `, ${first}` : ''}.` : 'That didn’t go through.'}</h3>
@@ -124,7 +126,7 @@ export default function ContactForm() {
           <input type="hidden" name="_subject" value="Portfolio enquiry" />
           <input type="hidden" name="_template" value="table" />
           <div className="cform-foot">
-            <button className="btn" type="submit">Send message</button>
+            <button className="btn" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Send message'}</button>
             <p className="cform-note">Sent to my inbox through <a href="https://formsubmit.co" target="_blank" rel="noopener noreferrer">FormSubmit</a>. Used only to reply, never shared.</p>
           </div>
         </form>
